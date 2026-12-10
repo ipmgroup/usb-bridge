@@ -10,6 +10,7 @@ target_sources(${PROJECT_NAME} PUBLIC
     src/board_io.c
     src/spi_hw.c
     src/i2c_hw.c
+    src/adc_hw.c
     src/cdc_uart.c
     src/dln2/dln2.c
     src/dln2/driver.c
@@ -17,11 +18,11 @@ target_sources(${PROJECT_NAME} PUBLIC
     src/dln2/dln2-spi.c
     src/dln2/dln2-gpio.c
     src/dln2/dln2-i2c.c
-    src/dln2/dln2-stubs.c
+    src/dln2/dln2-adc.c
 )
 target_include_directories(${PROJECT_NAME} PUBLIC src src/dln2)
 # The DLN2 core comes from pico-usb-io-board and is not -Wextra clean.
 set_source_files_properties(
-    src/dln2/dln2.c src/dln2/driver.c src/dln2/dln2-pin.c src/dln2/dln2-spi.c src/dln2/dln2-gpio.c src/dln2/dln2-i2c.c
+    src/dln2/dln2.c src/dln2/driver.c src/dln2/dln2-pin.c src/dln2/dln2-spi.c src/dln2/dln2-gpio.c src/dln2/dln2-i2c.c src/dln2/dln2-adc.c
     PROPERTIES COMPILE_OPTIONS "-Wno-unused-parameter;-Wno-sign-compare;-Wno-unused-function;-Wno-missing-prototypes;-Wno-cast-align;-Wno-unused-variable;-Wno-conversion;-Wno-sign-conversion;-Wno-cast-qual;-Wno-shadow;-Wno-pointer-arith;-Wno-missing-field-initializers;-Wno-unused-but-set-variable;-Wno-strict-prototypes;-Wno-redundant-decls")
 family_configure_device_example(${PROJECT_NAME} noos)

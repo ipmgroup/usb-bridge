@@ -177,6 +177,7 @@ uint16_t dln2_pin_free(uint16_t pin, uint8_t module);
 void dln2_gpio_init(void);
 void dln2_spi_init(void);
 void dln2_gpio_task(void);
+void dln2_adc_task(void);
 bool dln2_handle_gpio(struct dln2_slot *slot);
 bool dln2_handle_i2c(struct dln2_slot *slot);
 bool dln2_handle_spi(struct dln2_slot *slot);

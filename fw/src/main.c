@@ -24,6 +24,7 @@ int main(void)
     while (1) {
         tud_task();
         dln2_gpio_task();
+        dln2_adc_task();
         cdc_uart_task();
     }
 }
