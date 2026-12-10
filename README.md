@@ -14,7 +14,7 @@ its batch commands (one USB exchange per `spi_message` / `i2c_msg[]`).
 | SPI | `/dev/dln2/spidev-<serial>` | tested, SX1262 up to 16 MHz |
 | I2C | `/dev/dln2/i2c-<serial>` | tested, BME280 at 400 kHz |
 | GPIO | `/dev/dln2/gpiochip-<serial>` | tested, edge events |
-| UART x2 | `/dev/dln2/uart0-<serial>`, `uart1-<serial>` | not tested yet |
+| UART x2 | `/dev/dln2/uart0-<serial>`, `uart1-<serial>` | uart0 tested, SAM-M8Q GPS NMEA at 9600; uart1 not tested |
 | ADC | `/dev/dln2/iio-<serial>` | tested, 7 inputs, buffered up to 1 kHz |
 | DAC | libusb vendor requests | tested, PA4, 12 bit levels; waveforms in [Wishlist](#wishlist) |
 
@@ -207,6 +207,28 @@ $ cd host/dac/rust && cargo build --release          # rusb crate
 $ ./target/release/dac set 1.65
 ```
 
+### Example: ADA Pilot carrier (all interfaces at once)
+
+The [ADA Pilot](https://github.com/ipmgroup/ada_pilot_hw) sensor carrier, wired
+to this board in place of its Feather STM32F405: ICM-42670-P IMU on SPI with
+INT1 on gpio line 2, DPS310 barometer and BMM150 magnetometer on I2C, SAM-M8Q
+GPS on uart0. Wiring with connector pins, addresses and IDs:
+[docs/ADA_PILOT.md](docs/ADA_PILOT.md).
+
+`host/ada_complex.py 300 --imu-hz=200`, all devices polled in parallel for 300 s:
+
+| Device | Bus | Rate (got / set) | Errors | Latency p50 / p99 |
+|---|---|---|---|---|
+| ICM-42670-P | SPI 8 MHz + INT1 edge events | 198.7 / 200 Hz | 0 lost events | read 16 B 82 / 136 us, INT edge → data 128 / 185 us |
+| DPS310 | I2C 0x77 | 3.99 / 4 Hz | 0 | 267 / 330 us |
+| BMM150 | I2C 0x10 | 9.97 / 10 Hz | 0 | 325 / 374 us |
+| SAM-M8Q | uart0 9600 | 10.8 NMEA/s | 0 bad checksums | — |
+
+No dln2 messages in the kernel log. The ICM-42670-P also passes 1000/1000
+WHO_AM_I reads and 256/256 write/read-back at 1, 8, 16 and 24 MHz.
+`host/gps_map.py` shows the GPS fix on a map (http://localhost:8765),
+`host/ahrs_view.py` a 3D attitude view (Madgwick filter, http://localhost:8766).
+
 ## Wishlist
 
 ### DAC waveforms and streaming
@@ -279,6 +301,9 @@ users in `dialout` get the UARTs; no root is needed afterwards.
 | `host/gpio_pull_check.py /dev/dln2/gpiochip-<serial> LINE...` | wiring check: GND / 3V3 / floating via pull-up and pull-down |
 | `host/dac/{python,cpp,rust}` | DAC over libusb: info, enable, set level, ramp |
 | `host/dac/dac_adc_loop.py [ADC_CH] [--unbuffered]` | DAC output wired to an ADC input, error per point |
+| `host/ada_complex.py [SECS] [--imu-hz=200]` | ADA Pilot carrier: IMU, baro, mag and GPS at once, rates/errors/latency |
+| `host/gps_map.py [--port P] [--baud 9600]` | NMEA from a bridge UART on an OpenStreetMap page, satellites, DOP |
+| `host/ahrs_view.py [--odr 200] [--mag-map x,y,z]` | 3D attitude view of the ICM-42670-P (+ BMM150) in the browser |
 | `sx126x_probe` (mLRS `tools/linux`) | SX1262 reset, BUSY, TCXO, SPI/GPIO/DIO1 latencies |
 | `spi_bench`, `i2c_bench` (dln2-spidev `tests/bench`) | round-trip latency and lengths 1..256 |
 
