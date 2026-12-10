@@ -16,7 +16,7 @@ its batch commands (one USB exchange per `spi_message` / `i2c_msg[]`).
 | GPIO | `/dev/dln2/gpiochip-<serial>` | tested, edge events |
 | UART x2 | `/dev/dln2/uart0-<serial>`, `uart1-<serial>` | not tested yet |
 | ADC | `/dev/dln2/iio-<serial>` | tested, 7 inputs, buffered up to 1 kHz |
-| DAC | — | not implemented, see [Wishlist](#wishlist) |
+| DAC | libusb vendor requests | tested, PA4, 12 bit levels; waveforms in [Wishlist](#wishlist) |
 
 ## Pinout
 
@@ -156,56 +156,80 @@ ST-LINK VCP (PA9/PA10), SWD (PA13/PA14), user button (PC13).
 
 SDO to GND gives address 0x76, to 3V3 0x77.
 
+### DAC — DAC1 channel 1 over libusb (not DLN2)
+
+| Channel | STM32 | Arduino | Connector |
+|---|---|---|---|
+| DAC1_OUT1 | PA4 | D20 / D24 | CN7 pin 9 and pin 17 |
+
+DLN2 has no DAC module, so the DAC is driven with **vendor control requests on
+EP0**. They go to the device, not to an interface, so user space can use them
+through libusb while the kernel `dln2` driver keeps interface 0 (SPI, I2C,
+GPIO and ADC keep working). Access needs group `plugdev` (udev rule).
+
+| Request | bmRequestType | bRequest | wValue | wIndex | Data |
+|---|---|---|---|---|---|
+| info | 0xC0 | 0x10 | 0 | 0 | 12 B: u8 version, u8 channels, u8 bits, u8 flags (bit0 enabled, bit1 buffered), u16 VDDA mV, u16 code, u8 trim, u8 pin (4 = PA4), 2 B reserved |
+| enable | 0x40 | 0x11 | 1 = output buffer on, 0 = off | 0 | — |
+| disable | 0x40 | 0x12 | 0 | 0 | — |
+| set code | 0x40 | 0x13 | 0..4095 | 0 | — |
+| get code | 0xC0 | 0x14 | 0 | 0 | 2 B, LE |
+
+- 12 bit, reference VDDA: volts = code × VDDA / 4095. VDDA is measured on
+  VREFINT and reported by `info` (typically 3.32-3.33 V).
+- Output buffer on (default): drives ≥ 5 kΩ, range 0.2 V to VDDA − 0.2 V, offset
+  calibrated on every enable. Off: 0 V to VDDA, ~13 kΩ output impedance.
+- Disabled, the pin is left high impedance (analog).
+- Each request is one USB control transfer, so this is for setting levels,
+  not for waveforms (see Wishlist).
+
+Measured with PA4 wired to ADC channel 0 (A1), all three examples:
+
+| Set | Python | C++ | Rust |
+|---|---|---|---|
+| 0.50 V | 0.498 V | 0.497 V | 0.497 V |
+| 1.65 V | 1.650 V | 1.649 V | 1.649 V |
+| 3.00 V | 3.003 V | 3.003 V | 3.003 V |
+
+Errors ≤ 3 mV, the size of one ADC step. `host/dac/dac_adc_loop.py` repeats this
+over 12 points, buffered and unbuffered.
+
+**Examples** (`host/dac/`), same commands in all three:
+`info`, `on [--unbuffered]`, `off`, `set VOLTS`, `code N`, `ramp [STEPS] [MS]`.
+
+```
+$ python3 host/dac/python/dac.py set 1.65          # libusb-1.0 via ctypes, no pip package
+
+$ cd host/dac/cpp && g++ -std=c++17 -O2 dac.cpp -o dac $(pkg-config --cflags --libs libusb-1.0)
+$ ./dac set 1.65
+
+$ cd host/dac/rust && cargo build --release          # rusb crate
+$ ./target/release/dac set 1.65
+```
+
 ## Wishlist
 
-### DAC output (not implemented)
+### DAC waveforms and streaming
 
-The STM32U5A5 has one DAC (DAC1) with two 12-bit voltage output channels
-(datasheet DS13543, section 3.32 and table 107). Neither the DLN2 protocol nor
-the Linux `dln2` drivers have a DAC module, so this needs a protocol extension.
+DAC1 settles a full-scale step in typ 1.9 µs, max 3 µs (DS13543 table 107), so
+roughly 330-500 ksample/s are possible in hardware. Today one control request
+sets one value, which is fine for levels only.
 
-**Pins**
-
-| Channel | STM32 | Arduino | Connector | Conflict |
-|---|---|---|---|---|
-| DAC1_OUT1 | PA4 | D20 / D24 | CN7 pin 9 and pin 17 | none, free today |
-| DAC1_OUT2 | PA5 | D13 | CN7 pin 10 | SPI1 SCK: only usable while SPI is disabled |
-
-So in practice one DAC channel (PA4) is available next to SPI. PA4 would also
-need a GPIO line number (23) or stay a DAC-only pin.
-
-**Hardware limits (DS13543 table 107)**
-
-| | Output buffer ON | Output buffer OFF |
-|---|---|---|
-| Output range | 0.2 V to VDDA - 0.2 V | 0 V to VREF+ |
-| Load | ≥ 5 kΩ, ≤ 50 pF | output impedance 10-16 kΩ, ≤ 50 pF |
-| Settling, full-scale step to ±1 LSB | typ 1.9 µs, max 3 µs | typ 1.7 µs, max 3 µs (10 pF) |
-
-Reference is VDDA (3.3 V) or VREF+; 8- or 12-bit data; hardware triangle,
-noise and sawtooth generators; DMA per channel; sample-and-hold low-power mode.
-
-**Proposed design** (same pattern as the SPI/I2C batch commands)
-
-1. Firmware: new DLN2 module id (not used by Diolan), commands
-   `GET_CHANNEL_COUNT`, `ENABLE`/`DISABLE` per channel (claims the pin like
-   ADC/GPIO do), `SET_VALUE` (u16, 12-bit), `GET_VALUE`, optional
-   `SET_BUFFER` (output buffer on/off) and later `SET_WAVEFORM` for the
-   hardware generators or a DMA-fed buffer for streaming.
-2. Kernel: out-of-tree `dln2-dac` platform driver in
-   [dln2-spidev](https://github.com/ipmgroup/dln2-spidev) registering an IIO
-   output device: `out_voltage0_raw` (0-4095), `out_voltage0_scale`
-   (VDDA / 4096 in mV, using the VREFINT-measured VDDA), `out_voltage0_powerdown`.
-   The `dln2` MFD only creates its fixed cell list, so the driver needs the MFD
-   cell added (patched `dln2` module) or a probe hook on the existing device.
-3. Without a kernel driver: the same commands from user space over libusb on
-   the vendor interface, at the cost of no standard `/dev` node.
-
-**Open questions**
-
-- Is one channel (PA4) enough, or should SPI move so PA5 is free too?
-- Static levels only, or waveforms / streaming (DMA, sample rate)?
-- Output buffer on (drives 5 kΩ, 0.2 V margins) or off (rail-to-rail, high impedance)?
+1. **Hardware generators.** DAC1 has triangle and noise (LFSR) generators that
+   step on a trigger. A timer (e.g. TIM6/TIM7) as trigger and vendor requests
+   for amplitude, offset and rate give waveforms without any USB traffic per
+   sample.
+2. **Streaming.** Timer → DMA (GPDMA, circular) → DAC1 DHR12R1, fed from a ring
+   buffer in RAM. The host sends samples in blocks over a dedicated bulk OUT
+   endpoint (a second vendor interface, so `dln2` stays untouched). At 500
+   ksample/s × 2 B = 1 MB/s USB HS bulk has plenty of headroom; 1-4 KB blocks
+   (1-4 ms of signal) cover the measured 80-190 µs USB round trip. Needs
+   underrun detection and a status/IN endpoint for the fill level.
+3. **Second channel.** DAC1_OUT2 is on PA5 = SPI1 SCK (CN7 pin 10); usable only
+   with SPI disabled or SPI moved to other pins.
+4. **Kernel interface.** An IIO output driver (`out_voltage0_raw`) next to the
+   batch drivers in [dln2-spidev](https://github.com/ipmgroup/dln2-spidev), so
+   the DAC also gets a `/dev` / sysfs node.
 
 ## Build
 
@@ -253,6 +277,8 @@ users in `dialout` get the UARTs; no root is needed afterwards.
 | `host/adc_walk.py VOLTS` | interactive: waits for a test voltage on each channel |
 | `host/adc_stream.py HZ SECS` | buffered IIO capture, achieved rate and jitter |
 | `host/gpio_pull_check.py /dev/dln2/gpiochip-<serial> LINE...` | wiring check: GND / 3V3 / floating via pull-up and pull-down |
+| `host/dac/{python,cpp,rust}` | DAC over libusb: info, enable, set level, ramp |
+| `host/dac/dac_adc_loop.py [ADC_CH] [--unbuffered]` | DAC output wired to an ADC input, error per point |
 | `sx126x_probe` (mLRS `tools/linux`) | SX1262 reset, BUSY, TCXO, SPI/GPIO/DIO1 latencies |
 | `spi_bench`, `i2c_bench` (dln2-spidev `tests/bench`) | round-trip latency and lengths 1..256 |
 
