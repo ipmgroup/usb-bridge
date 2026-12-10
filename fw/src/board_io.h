@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Board I/O map and low-level helpers for the NUCLEO-U5A5ZJ-Q bridge.
 // DLN2 pin / gpiochip line number = Arduino number (D0..D15 = 0..15, A0..A5 = 16..21, LED = 22).
 // See docs/PINOUT.md.

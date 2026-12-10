@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Read every channel of the DLN2 ADC through IIO sysfs.
 
 usage: adc_read.py [N]    N samples per channel (default 20)

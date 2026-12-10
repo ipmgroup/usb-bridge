@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Loop test: DAC1 OUT1 (PA4, CN7 pin 9) wired to ADC channel N (default 0 = A1, CN9 pin 3).
 
 usage: dac_adc_loop.py [ADC_CH] [--unbuffered]

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // SPI1 master on Arduino D13/D12/D11 (PA5/PA6/PA7, AF5), polled.
 //
 // SCK = kernel / div. The kernel clock is chosen per request among the SPI1

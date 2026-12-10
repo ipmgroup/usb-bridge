@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // DAC1 channel 1 (PA4, CN7 pin 9) of the USB IO bridge over libusb, C++17.
 // Vendor control requests on EP0, see fw/src/vendor_ctrl.h.
 //

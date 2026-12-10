@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // DAC1 channel 1 on PA4, register level (RM0456 DAC chapter).
 //
 // Normal mode, software updates: writing DHR12R1 reaches the output one bus

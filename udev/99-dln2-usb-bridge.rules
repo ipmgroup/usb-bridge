@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: CC0-1.0
 # USB IO bridge (STM32U5 NUCLEO-U5A5ZJ-Q, usb-bridge firmware), OpenMoko id 1d50:6171.
 # Everything a user in group plugdev (and dialout for the UARTs) needs, no root:
 #

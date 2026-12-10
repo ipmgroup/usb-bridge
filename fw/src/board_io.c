@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Board I/O map for the NUCLEO-U5A5ZJ-Q bridge, see docs/PINOUT.md.
 #include "board_io.h"
 

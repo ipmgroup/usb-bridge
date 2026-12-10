@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Full I2C check of the DLN2 bridge with a BME280/BMP280 on the bus.
 
 usage: i2c_full_check.py /dev/i2c-N [ADDR]

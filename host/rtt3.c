@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // IN transfer submitted before OUT, then wait for IN: one host wait per exchange.
 #include <libusb-1.0/libusb.h>
 #include <stdio.h>

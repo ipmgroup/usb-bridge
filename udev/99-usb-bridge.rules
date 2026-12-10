@@ -1,2 +1,3 @@
+# SPDX-License-Identifier: CC0-1.0
 # USB IO bridge (usb-bridge firmware), id 1d50:6171. Raw libusb access for plugdev.
 SUBSYSTEM=="usb", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6171", GROUP="plugdev", MODE="0660"

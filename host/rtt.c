@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Round-trip latency over a vendor bulk pair: write N bytes, read N bytes back.
 // usage: rtt [size] [count]
 #include <libusb-1.0/libusb.h>

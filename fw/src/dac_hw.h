@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // DAC1 channel 1 on PA4 (Arduino D20/D24, CN7 pin 9 and 17), 12 bit.
 #ifndef DAC_HW_H_
 #define DAC_HW_H_

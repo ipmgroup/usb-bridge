@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // USB descriptors: DLN2 vendor interface 0 (the Linux dln2 driver only binds
 // interface 0) plus two CDC-ACM serial ports, like the Pico USB I/O board.
 // Endpoints are 512 B on high speed, 64 B on full speed.

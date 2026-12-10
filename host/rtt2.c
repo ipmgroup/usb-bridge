@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 #include <libusb-1.0/libusb.h>
 #include <stdio.h>
 #include <time.h>

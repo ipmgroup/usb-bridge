@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: CC0-1.0
 cmake_minimum_required(VERSION 3.20)
 set(TINYUSB_ROOT $ENV{HOME}/src/tinyusb-latest CACHE PATH "TinyUSB checkout")
 include(${TINYUSB_ROOT}/hw/bsp/family_support.cmake)

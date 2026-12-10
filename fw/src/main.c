@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // USB IO bridge firmware for NUCLEO-U5A5ZJ-Q: DLN2 (SPI, GPIO, ...) + 2 CDC UARTs.
 // Pin map: docs/PINOUT.md.
 #include "bsp/board_api.h"

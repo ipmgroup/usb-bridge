@@ -301,11 +301,15 @@ repeated START), `i2c-dln2x` batch on / off:
 ## License
 
 Unless otherwise stated, all code and data is licensed under a
-[CC0 license](https://creativecommons.org/publicdomain/zero/1.0/).
+[CC0 license](https://creativecommons.org/publicdomain/zero/1.0/); every source
+file carries `SPDX-License-Identifier: CC0-1.0`.
 The DLN2 core in `fw/src/dln2` is derived from
 [pico-usb-io-board](https://github.com/notro/pico-usb-io-board) by Noralf Trønnes (CC0).
+`fw/src/tusb_config.h` is based on the TinyUSB examples (MIT, notice kept in the file).
+TinyUSB and the ST CMSIS/HAL files are used from the TinyUSB checkout at build
+time and are not part of this repository.
 
 The USB id is `1d50:6171` from the
 [Openmoko range](https://github.com/openmoko/openmoko-usb-oui). **Note:** in the
 Openmoko registry 0x6171 is assigned to another project; this id is a
-placeholder until a product id is requested for this board.
+placeholder until the product id requested for this board is allocated.

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Buffered ADC capture through IIO (triggered buffer of dln2-adc).
 
 usage: adc_stream.py HZ SECONDS [CH...]

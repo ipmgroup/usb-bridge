@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // I2C1 master on Arduino D15 (SCL, PB8) / D14 (SDA, PB9), AF4, polled.
 #ifndef I2C_HW_H_
 #define I2C_HW_H_

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Scan an I2C bus and read a BMP280 (id, calibration, temperature, pressure).
 
 usage: bmp280_check.py /dev/i2c-N

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Read gpiochip lines as inputs with pull-up and pull-down (wiring check).
 
 usage: gpio_pull_check.py /dev/gpiochipN LINE [LINE...]

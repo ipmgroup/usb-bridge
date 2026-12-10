@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // ADC1 on the Arduino analog pins, single conversions on demand.
 //
 // Register-level driver (RM0456, ADC12 chapter):

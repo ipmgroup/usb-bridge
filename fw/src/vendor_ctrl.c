@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Vendor control requests on EP0: DAC1 channel 1. Protocol in vendor_ctrl.h.
 #include <string.h>
 #include "tusb.h"

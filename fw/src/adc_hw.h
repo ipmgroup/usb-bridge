@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // ADC1 on the Arduino analog pins, single conversions on demand.
 #ifndef ADC_HW_H_
 #define ADC_HW_H_

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """DAC1 channel 1 (PA4, CN7 pin 9) of the USB IO bridge over libusb.
 
 Uses vendor control requests on EP0 (see fw/src/vendor_ctrl.h), so the kernel

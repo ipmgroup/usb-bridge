@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: CC0-1.0
 """Interactive ADC walk: wait until the test voltage shows up on each channel.
 
 usage: adc_walk.py VOLTS [CH...]

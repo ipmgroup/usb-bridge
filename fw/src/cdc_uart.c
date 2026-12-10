@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Two USB CDC-ACM serial ports bridged to hardware UARTs, like the Pico board.
 // RX runs from the UART interrupt into a ring buffer, so long SPI transfers in
 // the main loop do not overflow the 8-byte hardware FIFO.

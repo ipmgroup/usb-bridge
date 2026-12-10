@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: CC0-1.0
 // Vendor control requests on EP0 for the DAC (not part of DLN2).
 //
 // Device-recipient vendor requests need no interface claim, so user space can
