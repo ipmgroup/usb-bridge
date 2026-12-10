@@ -1,18 +1,50 @@
-# STM32U5 USB IO bridge (usb-bridge), OpenMoko id 1d50:6171. The in-tree dln2 driver only
-# matches Diolan a257:2013, so register this id and load the SPI/I2C stack.
-# spi-dln2x / i2c-dln2x (batch/) replace the in-tree spi-dln2 / i2c-dln2;
-# dln2-spidev.conf blacklists those and pulls dln2-spidev in after spi-dln2x.
-# i2c-dev gives the bus a /dev/i2c-N node.
+# USB IO bridge (STM32U5 NUCLEO-U5A5ZJ-Q, usb-bridge firmware), OpenMoko id 1d50:6171.
+# Everything a user in group plugdev (and dialout for the UARTs) needs, no root:
+#
+#   /dev/dln2/spidev-<serial>     SPI (spidev)            group plugdev
+#   /dev/dln2/gpiochip-<serial>   GPIO (gpiochip)         group plugdev
+#   /dev/dln2/i2c-<serial>        I2C (i2c-dev)           group plugdev
+#   /dev/dln2/iio-<serial>        ADC (iio, later)        group plugdev
+#   /dev/dln2/uart0-<serial>      CDC UART0 (LPUART1)     group dialout
+#   /dev/dln2/uart1-<serial>      CDC UART1 (USART2)      group dialout
+#   /sys/module/{spi,i2c}_dln2x/parameters/batch          group plugdev, writable
+#   raw libusb access to the device                       group plugdev
+#
+# Install: sudo cp 99-dln2-usb-bridge.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+# then replug the board. Replaces 99-usb-bridge.rules (raw libusb only).
 
-ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6171", \
+# --- binding: the in-tree dln2 driver only matches Diolan a257:2013, so register
+# this id and load the SPI/I2C stack. spi-dln2x / i2c-dln2x (dln2-spidev/batch)
+# replace the in-tree spi-dln2 / i2c-dln2 (blacklisted in dln2-spidev.conf),
+# which pulls dln2-spidev in after spi-dln2x. i2c-dev gives /dev/i2c-N.
+ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6171", \
     RUN+="/bin/sh -c 'modprobe -q dln2; echo 1d50 6171 > /sys/bus/usb/drivers/dln2/new_id 2>/dev/null || true; modprobe -q spi-dln2x; modprobe -q i2c-dln2x; modprobe -q gpio-dln2; modprobe -q i2c-dev'"
 
-# plugdev exists on Debian/Ubuntu and desktop users are members by default.
-# The links name each node by the board's USB serial number, because spidevN,
-# gpiochipN and i2c-N depend on the plug-in order.
+# raw USB device node (libusb tools, firmware probes)
+SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6171", \
+    GROUP="plugdev", MODE="0660"
+
+# --- peripheral nodes. plugdev exists on Debian/Ubuntu and desktop users are
+# members by default. The links name each node by the board's USB serial,
+# because spidevN, gpiochipN, i2c-N and ttyACMN depend on the plug-in order.
 SUBSYSTEM=="spidev", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", GROUP="plugdev", MODE="0660", \
     SYMLINK+="dln2/spidev-$attr{serial}"
 SUBSYSTEM=="gpio", KERNEL=="gpiochip*", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", GROUP="plugdev", MODE="0660", \
     SYMLINK+="dln2/gpiochip-$attr{serial}"
 SUBSYSTEM=="i2c-dev", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", GROUP="plugdev", MODE="0660", \
     SYMLINK+="dln2/i2c-$attr{serial}"
+SUBSYSTEM=="iio", KERNEL=="iio:device*", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", GROUP="plugdev", MODE="0660", \
+    SYMLINK+="dln2/iio-$attr{serial}"
+
+# CDC UARTs: interface 1 = UART0 (D1/D0), interface 3 = UART1 (PD5/PD6).
+# ModemManager must not probe them (it would send AT commands to the device).
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", ENV{ID_USB_INTERFACE_NUM}=="01", \
+    GROUP="dialout", MODE="0660", SYMLINK+="dln2/uart0-$env{ID_SERIAL_SHORT}"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", ENV{ID_USB_INTERFACE_NUM}=="03", \
+    GROUP="dialout", MODE="0660", SYMLINK+="dln2/uart1-$env{ID_SERIAL_SHORT}"
+
+# --- batching switch of the host drivers, writable for plugdev so benchmarks
+# can compare batch=1 and batch=0. Module-wide: it also covers the Pico board.
+ACTION=="add", SUBSYSTEM=="module", KERNEL=="spi_dln2x|i2c_dln2x", \
+    RUN+="/bin/sh -c 'chgrp plugdev /sys/module/%k/parameters/batch && chmod 0664 /sys/module/%k/parameters/batch'"
