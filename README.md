@@ -15,7 +15,7 @@ its batch commands (one USB exchange per `spi_message` / `i2c_msg[]`).
 | I2C | `/dev/dln2/i2c-<serial>` | tested, BME280 at 400 kHz |
 | GPIO | `/dev/dln2/gpiochip-<serial>` | tested, edge events |
 | UART x2 | `/dev/dln2/uart0-<serial>`, `uart1-<serial>` | not tested yet |
-| ADC | `/dev/dln2/iio-<serial>` | not implemented yet |
+| ADC | `/dev/dln2/iio-<serial>` | tested, 7 inputs, buffered up to 1 kHz |
 
 ## Pinout
 
@@ -101,6 +101,30 @@ default solder bridge setting (SB25, SB27 ON); USART1 stays on the ST-LINK VCP.
 CN7 and CN10 carry D0-D15, CN8 power, CN9 A0-A5 and UART1, laid out like an
 Arduino Uno. Pin numbers are from UM2861 (tables 15-18).
 
+### ADC — ADC1, IIO device `dln2-adc`
+
+| Channel | Arduino | STM32 | ADC1 input | Connector |
+|---|---|---|---|---|
+| 0 | A1 | PA2 | IN7 | CN9 pin 3 |
+| 1 | A2 | PC3 | IN4 | CN9 pin 5 |
+| 2 | A3 | PB0 | IN15 | CN9 pin 7 |
+| 3 | A4 | PC1 | IN2 | CN9 pin 9 |
+| 4 | A5 | PC0 | IN1 | CN9 pin 11 |
+| 5 | A6 | PB1 | IN16 | CN10 pin 7 |
+| 6 | A8 | PA1 | IN6 | CN10 pin 11 |
+| 7 | — | internal | IN19 | temperature sensor (volts, not °C) |
+
+- Range 0-3.3 V. `in_voltageN_raw * scale` is the pin voltage in volts.
+- The Linux driver fixes the scale at 3.3 V / 1024. The firmware converts each
+  14-bit result with VDDA measured on VREFINT, so readings stay correct when
+  VDDA is not exactly 3.3 V. Measured: 0.000 V at GND, 1.297-1.305 V at 1.30 V
+  on all 7 inputs, 3.295 V at 3.3 V.
+- Buffered capture (`buffer0`, `scan_elements`, `sampling_frequency`) up to
+  1 kHz for all enabled channels at once: `host/adc_stream.py 1000 3`.
+- A0 is not an ADC channel here; it stays a GPIO (SX126x NRESET in the examples).
+- Channels 0-4 share their pins with GPIO lines 17-21: an enabled ADC channel
+  makes the GPIO line busy.
+
 ### Reserved on the Nucleo
 
 USB (PA11/PA12, USER USB-C connector), USB-C controller (PA15, PB15, PB5, PC2),
@@ -173,6 +197,10 @@ users in `dialout` get the UARTs; no root is needed afterwards.
 |---|---|
 | `host/i2c_full_check.py /dev/dln2/i2c-<serial>` | 12 I2C checks against a BME280/BMP280 |
 | `host/bmp280_check.py /dev/dln2/i2c-<serial>` | scan, chip id, temperature and pressure |
+| `host/adc_read.py` | all ADC channels, mean/min/max |
+| `host/adc_walk.py VOLTS` | interactive: waits for a test voltage on each channel |
+| `host/adc_stream.py HZ SECS` | buffered IIO capture, achieved rate and jitter |
+| `host/gpio_pull_check.py /dev/dln2/gpiochip-<serial> LINE...` | wiring check: GND / 3V3 / floating via pull-up and pull-down |
 | `sx126x_probe` (mLRS `tools/linux`) | SX1262 reset, BUSY, TCXO, SPI/GPIO/DIO1 latencies |
 | `spi_bench`, `i2c_bench` (dln2-spidev `tests/bench`) | round-trip latency and lengths 1..256 |
 
@@ -182,6 +210,15 @@ Measured with an x86 host (`spi_bench`, SX1262 register reads, batching on):
 |---|---|---|
 | 1 transfer, 6 B | 114 us | 67 us |
 | 2 transfers, 4 + 14 B | 146 us | 76 us |
+
+I2C at 400 kHz (`i2c_bench`, BME280, register address write + read with
+repeated START), `i2c-dln2x` batch on / off:
+
+| | batch=1 | batch=0 |
+|---|---|---|
+| read 1 B | 146 us | 195 us |
+| read 6 B | 256 us | 305 us |
+| 4 register reads in one `I2C_RDWR` (8 msgs) | 438 us | 780 us |
 
 ## License
 
