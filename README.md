@@ -54,20 +54,20 @@ numbers: [docs/PINOUT.md](docs/PINOUT.md).
 
 The line number is the Arduino pin number: `gpioset <chip> 7=1` drives D7.
 
-| Line | Pin | STM32 | Line | Pin | STM32 |
-|---|---|---|---|---|---|
-| 0 | D0 | PG8 | 12 | D12 | PA6 |
-| 1 | D1 | PG7 | 13 | D13 | PA5 |
-| 2 | D2 | PF15 | 14 | D14 | PB9 |
-| 3 | D3 | PE13 | 15 | D15 | PB8 |
-| 4 | D4 | PF14 | 16 | A0 | PA3 |
-| 5 | D5 | PE11 | 17 | A1 | PA2 |
-| 6 | D6 | PE9 | 18 | A2 | PC3 |
-| 7 | D7 | PF13 | 19 | A3 | PB0 |
-| 8 | D8 | PF12 | 20 | A4 | PC1 |
-| 9 | D9 | PD15 | 21 | A5 | PC0 |
-| 10 | D10 | PD14 | 22 | LD1 (green LED) | PC7 |
-| 11 | D11 | PA7 | | | |
+| Line | Arduino | STM32 | Connector | Line | Arduino | STM32 | Connector |
+|---|---|---|---|---|---|---|---|
+| 0 | D0 | PG8 | CN10 pin 16 | 12 | D12 | PA6 | CN7 pin 12 |
+| 1 | D1 | PG7 | CN10 pin 14 | 13 | D13 | PA5 | CN7 pin 10 |
+| 2 | D2 | PF15 | CN10 pin 12 | 14 | D14 | PB9 | CN7 pin 4 |
+| 3 | D3 | PE13 | CN10 pin 10 | 15 | D15 | PB8 | CN7 pin 2 |
+| 4 | D4 | PF14 | CN10 pin 8 | 16 | A0 | PA3 | CN9 pin 1 |
+| 5 | D5 | PE11 | CN10 pin 6 | 17 | A1 | PA2 | CN9 pin 3 |
+| 6 | D6 | PE9 | CN10 pin 4 | 18 | A2 | PC3 | CN9 pin 5 |
+| 7 | D7 | PF13 | CN10 pin 2 | 19 | A3 | PB0 | CN9 pin 7 |
+| 8 | D8 | PF12 | CN7 pin 20 | 20 | A4 | PC1 | CN9 pin 9 |
+| 9 | D9 | PD15 | CN7 pin 18 | 21 | A5 | PC0 | CN9 pin 11 |
+| 10 | D10 | PD14 | CN7 pin 16 | 22 | LD1 green LED | PC7 | on board |
+| 11 | D11 | PA7 | CN7 pin 14 | | | | |
 
 - Lines used by an enabled SPI, I2C or UART are reported busy.
 - Edge events (rising, falling, both) use the STM32 EXTI lines. EXTI is shared by
@@ -77,12 +77,29 @@ The line number is the Arduino pin number: `gpioset <chip> 7=1` drives D7.
 
 ### UART — USB CDC-ACM
 
-| Port | TX | RX | STM32 | Notes |
+| Port | Signal | Arduino | STM32 | Connector |
 |---|---|---|---|---|
-| UART0 (interface 1) | D1 / PG7 | D0 / PG8 | LPUART1 | takes GPIO lines 0/1 while open |
-| UART1 (interface 3) | D53 / PD5 (CN9 pin 6) | D52 / PD6 (CN9 pin 4) | USART2 | |
+| UART0 (interface 1, LPUART1) | TX | D1 | PG7 | CN10 pin 14 |
+| | RX | D0 | PG8 | CN10 pin 16 |
+| UART1 (interface 3, USART2) | TX | D53 | PD5 | CN9 pin 6 |
+| | RX | D52 | PD6 | CN9 pin 4 |
 
 5-8 data bits, parity none/odd/even, 1 or 2 stop bits, baud rate set by the host.
+UART0 takes GPIO lines 0/1 while the port is open. D0/D1 are LPUART1 in the
+default solder bridge setting (SB25, SB27 ON); USART1 stays on the ST-LINK VCP.
+
+### Power and ground
+
+| Signal | Connector |
+|---|---|
+| 3V3 (3.3 V logic level of all signals) | CN8 pin 7 |
+| 5V | CN8 pin 9 |
+| GND | CN8 pin 11, 13; CN7 pin 8; CN9 pin 12, 23; CN10 pin 5, 17 |
+| IOREF | CN8 pin 3 |
+| NRST | CN8 pin 5 |
+
+CN7 and CN10 carry D0-D15, CN8 power, CN9 A0-A5 and UART1, laid out like an
+Arduino Uno. Pin numbers are from UM2861 (tables 15-18).
 
 ### Reserved on the Nucleo
 
@@ -91,14 +108,28 @@ ST-LINK VCP (PA9/PA10), SWD (PA13/PA14), user button (PC13).
 
 ### Example: SX1262 (Heltec HT-RA62)
 
-| HT-RA62 | Nucleo | Linux |
+| HT-RA62 pin | Signal | Arduino | Connector | Linux |
+|---|---|---|---|---|
+| 12 | SCK | D13 | CN7 pin 10 | spidev |
+| 13 | MISO | D12 | CN7 pin 12 | spidev |
+| 14 | MOSI | D11 | CN7 pin 14 | spidev |
+| 15 | NSS | D10 | CN7 pin 16 | chip select 0 |
+| 4 | RST | A0 | CN9 pin 1 | gpio line 16 |
+| 10 | BUSY | D3 | CN10 pin 10 | gpio line 3 |
+| 6 | DIO1 | D5 | CN10 pin 6 | gpio line 5 (edge events) |
+| 3 | 3V3 | 3V3 | CN8 pin 7 | |
+| 2, 9, 16 | GND | GND | CN8 pin 11 | |
+
+### Example: BME280 / BMP280
+
+| Module | Arduino | Connector |
 |---|---|---|
-| SCK / MISO / MOSI | D13 / D12 / D11 | spidev |
-| NSS | D10 | chip select 0 |
-| RST | A0 | gpio line 16 |
-| BUSY | D3 | gpio line 3 |
-| DIO1 | D5 | gpio line 5 (edge events) |
-| 3V3 / GND | 3V3 / GND | |
+| SCL | D15 | CN7 pin 2 |
+| SDA | D14 | CN7 pin 4 |
+| VCC | 3V3 | CN8 pin 7 |
+| GND | GND | CN8 pin 13 |
+
+SDO to GND gives address 0x76, to 3V3 0x77.
 
 ## Build
 
