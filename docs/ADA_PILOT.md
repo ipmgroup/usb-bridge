@@ -1,6 +1,6 @@
 # ADA Pilot carrier on the usb-bridge (instead of Feather STM32F405, U4 = Adafruit 4382)
 
-Source: `~/src/ada_pilot_hw/ada_pilot_hw.kicad_sch` (netlist exported with
+Source: [ipmgroup/ada_pilot_hw](https://github.com/ipmgroup/ada_pilot_hw), `ada_pilot_hw.kicad_sch` (netlist exported with
 `kicad-cli sch export netlist`, KiCad 10.0.8). U4 pad numbers are the pads of the
 Feather footprint `ADA_FEATHER_STM32F405_SMD`: pads 1-16 = long Feather header,
 pads 17-28 = short header (Feather labels from the Adafruit pinout).

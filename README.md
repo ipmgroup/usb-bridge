@@ -209,7 +209,7 @@ $ ./target/release/dac set 1.65
 
 ### Example: ADA Pilot carrier (all interfaces at once)
 
-The ADA Pilot sensor carrier, wired
+The [ADA Pilot](https://github.com/ipmgroup/ada_pilot_hw) sensor carrier, wired
 to this board in place of its Feather STM32F405: ICM-42670-P IMU on SPI with
 INT1 on gpio line 2, DPS310 barometer and BMM150 magnetometer on I2C, SAM-M8Q
 GPS on uart0. Wiring with connector pins, addresses and IDs:
