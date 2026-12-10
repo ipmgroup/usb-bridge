@@ -18,7 +18,7 @@
 # replace the in-tree spi-dln2 / i2c-dln2 (blacklisted in dln2-spidev.conf),
 # which pulls dln2-spidev in after spi-dln2x. i2c-dev gives /dev/i2c-N.
 ACTION=="add", SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6171", \
-    RUN+="/bin/sh -c 'modprobe -q dln2; echo 1d50 6171 > /sys/bus/usb/drivers/dln2/new_id 2>/dev/null || true; modprobe -q spi-dln2x; modprobe -q i2c-dln2x; modprobe -q gpio-dln2; modprobe -q i2c-dev'"
+    RUN+="/bin/sh -c 'modprobe -q dln2; echo 1d50 6171 > /sys/bus/usb/drivers/dln2/new_id 2>/dev/null || true; modprobe -q spi-dln2x; modprobe -q i2c-dln2x; modprobe -q gpio-dln2; modprobe -q i2c-dev; for m in spi_dln2x i2c_dln2x; do p=/sys/module/$$m/parameters/batch; [ -e $$p ] && chgrp plugdev $$p && chmod 0664 $$p; done; true'"
 
 # raw USB device node (libusb tools, firmware probes)
 SUBSYSTEM=="usb", ENV{DEVTYPE}=="usb_device", ATTR{idVendor}=="1d50", ATTR{idProduct}=="6171", \
@@ -35,6 +35,10 @@ SUBSYSTEM=="i2c-dev", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", GROUP="
     SYMLINK+="dln2/i2c-$attr{serial}"
 SUBSYSTEM=="iio", KERNEL=="iio:device*", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", GROUP="plugdev", MODE="0660", \
     SYMLINK+="dln2/iio-$attr{serial}"
+# IIO buffered capture is controlled through sysfs (channel enables, trigger,
+# sampling frequency, buffer enable), which the kernel creates root-only.
+SUBSYSTEM=="iio", KERNEL=="iio:device*", ACTION=="add", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6171", \
+    RUN+="/bin/sh -c 'cd /sys%p && chgrp plugdev sampling_frequency trigger/current_trigger buffer/enable buffer/length buffer/watermark buffer0/enable buffer0/length buffer0/watermark buffer0/*_en scan_elements/*_en 2>/dev/null; chmod g+w sampling_frequency trigger/current_trigger buffer/enable buffer/length buffer/watermark buffer0/enable buffer0/length buffer0/watermark buffer0/*_en scan_elements/*_en 2>/dev/null; true'"
 
 # CDC UARTs: interface 1 = UART0 (D1/D0), interface 3 = UART1 (PD5/PD6).
 # ModemManager must not probe them (it would send AT commands to the device).
