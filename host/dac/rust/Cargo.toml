@@ -1,0 +1,13 @@
+[package]
+name = "usb-bridge-dac"
+version = "0.1.0"
+edition = "2021"
+description = "DAC1 channel 1 of the STM32U5 USB IO bridge over libusb (rusb)"
+license = "CC0-1.0"
+
+[[bin]]
+name = "dac"
+path = "src/main.rs"
+
+[dependencies]
+rusb = "0.9"
