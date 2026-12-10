@@ -11,6 +11,8 @@ target_sources(${PROJECT_NAME} PUBLIC
     src/spi_hw.c
     src/i2c_hw.c
     src/adc_hw.c
+    src/dac_hw.c
+    src/vendor_ctrl.c
     src/cdc_uart.c
     src/dln2/dln2.c
     src/dln2/driver.c
