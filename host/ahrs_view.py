@@ -7,7 +7,9 @@ Open http://localhost:8766 in a browser.
 
 - IMU data on INT1 events (gpio line 2), Madgwick filter in the board frame of
   the ICM-42670-P (x, y, z right-handed, z up when the board lies flat).
-- Gyro bias is measured for 2 s at start: keep the board still.
+- Gyro bias is measured for 2 s at start (and on "Reset"): keep the board
+  still. If any axis moves more than 2 dps from its mean the measurement is
+  repeated, so a bias taken while the board was moving cannot make the view spin.
 - 6-axis by default (roll/pitch from gravity, yaw from the gyro, drifts slowly).
   The BMM150 heading is shown separately; after a hard-iron calibration (button
   "Mag calibrate", turn the board in all directions for 20 s) it can be fused
@@ -28,6 +30,7 @@ ap.add_argument("--mag-map", default="x,y,z")
 args = ap.parse_args()
 
 ACC_LSB, GYR_LSB = 4096.0, 16.4                # +-8 g, +-2000 dps
+STILL_DPS = 2.0                                # max gyro deviation while measuring the bias
 lock = threading.Lock()
 st = {"q": [1, 0, 0, 0], "euler": [0, 0, 0], "acc": [0, 0, 0], "gyr": [0, 0, 0], "mag": [0, 0, 0],
       "mag_heading": None, "rate": 0, "lat_us": 0, "evt_us": 0, "samples": 0, "lost": 0,
@@ -147,7 +150,7 @@ def imu_thread():
 
     q = [1.0, 0, 0, 0]
     bias = [0.0, 0.0, 0.0]
-    cal, cal_n, t_cal_end = [0.0, 0.0, 0.0], 0, time.time() + 2
+    cal, t_cal_end, cal_try = [], time.time() + 2, 1
     last_ts = None
     n_rate, t_rate = 0, time.time()
     mag_min, mag_max, mag_cal_end = None, None, 0
@@ -172,7 +175,7 @@ def imu_thread():
 
         if ctl["reset"]:
             ctl["reset"] = False
-            q, cal, cal_n, t_cal_end = [1.0, 0, 0, 0], [0.0, 0.0, 0.0], 0, time.time() + 2
+            q, cal, t_cal_end, cal_try = [1.0, 0, 0, 0], [], time.time() + 2, 1
             with lock:
                 st["phase"] = "gyro bias: keep still"
         if ctl["mag_cal_start"]:
@@ -180,12 +183,21 @@ def imu_thread():
             mag_min, mag_max, mag_cal_end = [1e9] * 3, [-1e9] * 3, time.time() + 20
 
         if time.time() < t_cal_end:
-            cal = [c + v for c, v in zip(cal, g)]
-            cal_n += 1
+            cal.append(g)
             continue
-        if cal_n:
-            bias = [c / cal_n for c in cal]
-            cal_n = 0
+        if cal:
+            # accept the bias only if the board was still: every axis within
+            # +-STILL_DPS of its mean; otherwise measure again
+            mean = [sum(v[i] for v in cal) / len(cal) for i in range(3)]
+            spread = max(abs(v[i] - mean[i]) for v in cal for i in range(3))
+            cal = []
+            if spread > STILL_DPS:
+                cal_try += 1
+                t_cal_end = time.time() + 2
+                with lock:
+                    st["phase"] = f"board moved ({spread:.1f} dps), keep still: try {cal_try}"
+                continue
+            bias = mean
             with lock:
                 st["bias_dps"] = bias
                 st["phase"] = "running"
